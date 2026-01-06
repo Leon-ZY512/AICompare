@@ -94,3 +94,4 @@ yarn-error.log
 
 # Publish artifacts
 publish/
+*.zip
