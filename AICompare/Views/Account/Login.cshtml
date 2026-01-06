@@ -1,0 +1,93 @@
+﻿<!-- Views/Account/Login.cshtml -->
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In - AI Compare";
+}
+
+<main class="flex-grow-1">
+    <section class="container py-5" style="margin-top: 3rem;">
+        <div class="row">
+            <div class="col-md-6 col-lg-4 mx-auto">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h1 class="h3 text-center mb-4">Welcome Back!</h1>
+
+                        <!-- Display validation errors from external login if any -->
+                        @if (ViewBag.ErrorMessage != null)
+                        {
+                            <div class="alert alert-danger">
+                                @ViewBag.ErrorMessage
+                            </div>
+                        }
+
+                        <!-- Social Login Buttons -->
+                        <div class="d-grid gap-3 mb-4">
+                            <form asp-action="ExternalLogin" asp-route-provider="Google" method="post">
+                                <button type="submit" class="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-2">
+                                    <img src="~/images/google.png" alt="Google" height="24">
+                                    Continue with Google
+                                </button>
+                            </form>
+                            <button class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2" disabled>
+                                <img src="~/images/github.png" alt="GitHub" height="24">
+                                Continue with GitHub
+                            </button>
+                        </div>
+
+                        <div class="text-center mb-4">
+                            <span class="bg-light px-2 text-muted">or</span>
+                        </div>
+
+                        <!-- Login Form -->
+                        <form asp-controller="Account" asp-action="Login" method="post">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Email" class="form-label">Email address</label>
+                                <input asp-for="Email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Password" class="form-label">Password</label>
+                                <input asp-for="Password" class="form-control" />
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3 d-flex justify-content-between align-items-center">
+                                <div class="form-check">
+                                    <input asp-for="RememberMe" class="form-check-input" />
+                                    <label asp-for="RememberMe" class="form-check-label">Remember me</label>
+                                </div>
+                                <a asp-action="ForgotPassword" class="text-decoration-none">Forgot password?</a>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Sign In</button>
+                            </div>
+                        </form>
+
+                        <!-- Sign Up Link -->
+                        <p class="text-center mt-4 mb-0">
+                            Don't have an account?
+                            <a asp-action="Register" class="text-decoration-none">Sign up</a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Additional Info -->
+                <div class="text-center mt-4">
+                    <p class="text-muted small mb-0">
+                        By signing in, you agree to our
+                        <a asp-controller="Home" asp-action="Terms" class="text-decoration-none">Terms of Service</a> and
+                        <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Privacy Policy</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

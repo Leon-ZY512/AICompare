@@ -1,0 +1,37 @@
+@model AICompare.ViewModels.ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-6 offset-md-3 text-center">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h2>We're sorry</h2>
+                </div>
+                <div class="card-body">
+                    <h4 class="mb-4">An error occurred while processing your request.</h4>
+                    
+                    <p class="lead">
+                        Our team has been notified and we're working to fix the issue.
+                    </p>
+                    
+                    @if (Model.ShowRequestId)
+                    {
+                        <div class="alert alert-info mt-3">
+                            <p class="mb-0">
+                                <small>If you need to contact support, please provide this ID: <strong>@Model.RequestId</strong></small>
+                            </p>
+                        </div>
+                    }
+                    
+                    <div class="mt-4">
+                        <a href="/" class="btn btn-primary">Return to Home</a>
+                        <a href="/Contact" class="btn btn-outline-secondary ml-2">Contact Support</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 

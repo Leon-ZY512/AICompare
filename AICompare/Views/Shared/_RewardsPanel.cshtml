@@ -1,0 +1,25 @@
+@{
+    var totalPoints = ViewBag.TotalPoints ?? 0;
+    var pointsValue = ViewBag.PointsValue ?? "$0.00";
+    var hasCheckedIn = ViewBag.HasCheckedIn == true;
+}
+
+<!-- Floating Rewards Panel -->
+<div class="rewards-panel">
+    <div class="rewards-container">
+        <div class="rewards-tab"></div>
+        <div class="rewards-content">
+            <h5 class="text-muted mb-2">Your Reward Points</h5>
+            <h2 class="text-primary fw-bold mb-2">@totalPoints Points</h2>
+            <span class="badge bg-light text-secondary mb-3 d-inline-block">Worth @pointsValue</span>
+            <button id="checkInBtn" class="btn btn-primary w-100 py-2 mb-3" @(hasCheckedIn ? "disabled" : "")>
+                <i class="bi bi-calendar-check me-2"></i> Daily Check-in +50 Points
+            </button>
+            <div class="small text-muted">
+                <p class="mb-1"><i class="bi bi-star-fill me-1 text-warning"></i> Rate response: +5 points</p>
+                <p class="mb-1"><i class="bi bi-stars me-1 text-warning"></i> Rate all models: +25 points</p>
+                <p class="mb-0"><i class="bi bi-trophy me-1 text-warning"></i> Weekly top rater: +100 points</p>
+            </div>
+        </div>
+    </div>
+</div> 

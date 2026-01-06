@@ -1,0 +1,208 @@
+-- 1) Create a new database
+CREATE DATABASE IF NOT EXISTS `CompareAIDB` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- 2) Switch to that database
+USE `CompareAIDB`;
+
+-- ----------------------------------------------------------------------
+-- 3) Create 'user' table
+-- ----------------------------------------------------------------------
+CREATE TABLE `user` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `lastLoginAt` DATETIME
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'category'
+-- ----------------------------------------------------------------------
+CREATE TABLE `category` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `description` TEXT,
+  `isActive` BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'ai_model'
+-- ----------------------------------------------------------------------
+CREATE TABLE `ai_model` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `provider` VARCHAR(255) NOT NULL,
+  `description` TEXT,
+  `apiEndpoint` VARCHAR(255),
+  `isActive` BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'question' (self-referencing parentQuestionId)
+-- ----------------------------------------------------------------------
+CREATE TABLE `question` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `content` TEXT NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `parentQuestionId` INT NULL,
+  `categoryId` INT NULL,
+  `userId` INT NOT NULL,
+  CONSTRAINT `fk_question_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_question_category`
+    FOREIGN KEY (`categoryId`) REFERENCES `category`(`id`)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_question_parent`
+    FOREIGN KEY (`parentQuestionId`) REFERENCES `question`(`id`)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'response'
+-- ----------------------------------------------------------------------
+CREATE TABLE `response` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `content` TEXT NOT NULL,
+  `generatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `processingTime` FLOAT NULL,
+  `questionId` INT NOT NULL,
+  `modelId` INT NOT NULL,
+  CONSTRAINT `fk_response_question`
+    FOREIGN KEY (`questionId`) REFERENCES `question`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_response_model`
+    FOREIGN KEY (`modelId`) REFERENCES `ai_model`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'rating'
+-- ----------------------------------------------------------------------
+CREATE TABLE `rating` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `instructionScore` INT NOT NULL,
+  `truthfulnessScore` INT NOT NULL,
+  `harmlessnessScore` INT NOT NULL,
+  `usefulnessScore` INT NOT NULL,
+  `averageScore` FLOAT NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `responseId` INT NOT NULL,
+  `userId` INT NOT NULL,
+  CONSTRAINT `fk_rating_response`
+    FOREIGN KEY (`responseId`) REFERENCES `response`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_rating_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'comparison'
+-- ----------------------------------------------------------------------
+CREATE TABLE `comparison` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `title` VARCHAR(255) NOT NULL,
+  `questionId` INT NOT NULL,
+  `userId` INT NOT NULL,
+  CONSTRAINT `fk_comparison_question`
+    FOREIGN KEY (`questionId`) REFERENCES `question`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_comparison_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'comparison_response'
+-- ----------------------------------------------------------------------
+CREATE TABLE `comparison_response` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `comparisonId` INT NOT NULL,
+  `responseId` INT NOT NULL,
+  CONSTRAINT `fk_compresp_comparison`
+    FOREIGN KEY (`comparisonId`) REFERENCES `comparison`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_compresp_response`
+    FOREIGN KEY (`responseId`) REFERENCES `response`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'subscription'
+-- ----------------------------------------------------------------------
+CREATE TABLE `subscription` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `price` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `duration` INT NOT NULL,
+  `features` TEXT,
+  `isActive` BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'user_subscription'
+-- ----------------------------------------------------------------------
+CREATE TABLE `user_subscription` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `startDate` DATETIME NOT NULL,
+  `endDate` DATETIME,
+  `status` VARCHAR(50) NOT NULL,
+  `userId` INT NOT NULL,
+  `subscriptionId` INT NOT NULL,
+  CONSTRAINT `fk_usersub_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_usersub_subscription`
+    FOREIGN KEY (`subscriptionId`) REFERENCES `subscription`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'user_reward'
+-- ----------------------------------------------------------------------
+CREATE TABLE `user_reward` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `points` INT NOT NULL,
+  `type` VARCHAR(100) NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `description` TEXT,
+  `userId` INT NOT NULL,
+  CONSTRAINT `fk_userreward_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------
+-- Create 'feedback'
+-- ----------------------------------------------------------------------
+CREATE TABLE `feedback` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `content` TEXT NOT NULL,
+  `type` VARCHAR(100) NOT NULL,
+  `status` VARCHAR(100) NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `userId` INT NOT NULL,
+  CONSTRAINT `fk_feedback_user`
+    FOREIGN KEY (`userId`) REFERENCES `user`(`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- Done creating all tables.

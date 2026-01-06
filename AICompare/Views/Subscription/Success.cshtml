@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Subscription Success";
+    bool isRenewed = TempData["SubscriptionRenewed"] != null && (bool)TempData["SubscriptionRenewed"];
+    string endDate = TempData["SubscriptionEndDate"] as string;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-success shadow-sm">
+                <div class="card-body text-center p-5">
+                    <div class="mb-4">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+                    </div>
+                    <h1 class="card-title mb-4">@(isRenewed ? "Subscription Renewed" : "Subscription Successful")</h1>
+                    <p class="lead mb-4">
+                        @if (isRenewed)
+                        {
+                            <span>Your Premium membership has been successfully renewed.</span>
+                        }
+                        else
+                        {
+                            <span>Welcome to Premium membership!</span>
+                        }
+                    </p>
+                    
+                    @if (!string.IsNullOrEmpty(endDate))
+                    {
+                        <p class="mb-4">Your membership is valid until: <strong>@DateTime.Parse(endDate).ToString("MMMM d, yyyy")</strong></p>
+                    }
+                    else
+                    {
+                        <p class="mb-4">Your membership is now active.</p>
+                    }
+                    
+                    <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                        <a asp-controller="Home" asp-action="Compare" class="btn btn-primary btn-lg px-4">Start Comparing</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

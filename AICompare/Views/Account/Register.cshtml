@@ -1,0 +1,143 @@
+﻿<!-- Views/Account/Register.cshtml -->
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Sign Up - AI Compare";
+}
+
+<main class="flex-grow-1">
+    <section class="container py-5" style="margin-top: 3rem;">
+        <div class="row">
+            <div class="col-md-6 col-lg-4 mx-auto">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h1 class="h3 text-center mb-4">Create Account</h1>
+
+                        <!-- Display validation errors from external login if any -->
+                        @if (ViewBag.ErrorMessage != null)
+                        {
+                            <div class="alert alert-danger">
+                                @ViewBag.ErrorMessage
+                            </div>
+                        }
+
+                        <!-- Social Sign Up Buttons -->
+                        <div class="d-grid gap-3 mb-4">
+                            <form asp-action="ExternalLogin" asp-route-provider="Google" method="post">
+                                <button type="submit" class="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-2">
+                                    <img src="~/images/google.png" alt="Google" height="24">
+                                    Sign up with Google
+                                </button>
+                            </form>
+                            <button class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2" disabled>
+                                <img src="~/images/github.png" alt="GitHub" height="24">
+                                Sign up with GitHub
+                            </button>
+                        </div>
+
+                        <div class="text-center mb-4">
+                            <span class="bg-light px-2 text-muted">or</span>
+                        </div>
+
+                        <!-- Sign Up Form -->
+                        <form asp-controller="Account" asp-action="Register" method="post">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                                <div class="form-text">We'll never share your email with anyone else.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Password" class="form-label"></label>
+                                <input asp-for="Password" class="form-control" />
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                                <div class="form-text">
+                                    Password must:
+                                    <ul class="mb-0 ps-3 mt-1">
+                                        <li>Be at least 8 characters long</li>
+                                        <li>Include at least one digit</li>
+                                        <li>Include at least one lowercase letter</li>
+                                        <li>Include at least one uppercase letter</li>
+                                        <li>Include at least one special character</li>
+                                        <li>Not contain your username</li>
+                                        <li>Not contain common password patterns</li>
+                                        <li>Not contain sequential characters (like 'abc' or '123')</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ConfirmPassword" class="form-label"></label>
+                                <input asp-for="ConfirmPassword" class="form-control" />
+                                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Gender" class="form-label"></label>
+                                <select asp-for="Gender" class="form-select">
+                                    <option value="">Please select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Prefer not to mention</option>
+                                </select>
+                                <span asp-validation-for="Gender" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" />
+                                <span asp-validation-for="City" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="PostalCode" class="form-label"></label>
+                                <input asp-for="PostalCode" class="form-control" />
+                                <span asp-validation-for="PostalCode" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input asp-for="AcceptTerms" class="form-check-input" />
+                                    <label class="form-check-label">
+                                        I agree to the <a asp-controller="Home" asp-action="Terms" class="text-decoration-none">Terms of Service</a> and
+                                        <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Privacy Policy</a>
+                                    </label>
+                                    <span asp-validation-for="AcceptTerms" class="text-danger d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Create Account</button>
+                            </div>
+                        </form>
+
+                        <!-- Sign In Link -->
+                        <p class="text-center mt-4 mb-0">
+                            Already have an account?
+                            <a asp-controller="Account" asp-action="Login" class="text-decoration-none">Sign in</a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Additional Info -->
+                <div class="text-center mt-4">
+                    <p class="text-muted small mb-0">
+                        By creating an account, you agree to receive updates and marketing emails from AI Compare
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

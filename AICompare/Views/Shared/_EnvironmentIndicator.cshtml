@@ -1,0 +1,14 @@
+@inject IWebHostEnvironment HostEnvironment
+
+@if (!HostEnvironment.IsProduction())
+{
+    string bgColor = HostEnvironment.IsDevelopment() ? "bg-danger" :
+                    HostEnvironment.IsStaging() ? "bg-warning" : "bg-info";
+    
+    <div class="environment-indicator @bgColor text-white text-center py-1">
+        <small>
+            <strong>@HostEnvironment.EnvironmentName Environment</strong>
+            - This banner is only visible in non-production environments
+        </small>
+    </div>
+} 

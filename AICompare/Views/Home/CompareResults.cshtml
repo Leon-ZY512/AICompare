@@ -1,0 +1,508 @@
+@model AICompare.ViewModels.CompareResultsViewModel
+@using System.Web
+@using Microsoft.EntityFrameworkCore
+@using Data.Context
+@using Microsoft.AspNetCore.Identity
+@using Data.Entities
+@inject AppDbContext DbContext
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    ViewData["Title"] = "AI Answer Results";
+    
+    // Check if user is Premium member
+    bool isPremiumUser = false;
+    
+    if (User.Identity.IsAuthenticated)
+    {
+        var userId = UserManager.GetUserId(User);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            isPremiumUser = await DbContext.UserSubscriptions
+                .AnyAsync(us => us.ApplicationUserId == userId && 
+                       us.Status == "active" && 
+                       (us.EndDate == null || us.EndDate > DateTime.Now));
+        }
+    }
+}
+
+<!-- Main Content Wrapper -->
+<main class="flex-grow-1">
+    <!-- Results Section -->
+    <section class="container py-5">
+        <h1 class="display-4 fw-bold text-primary text-center mb-5">AI Answer Comparison</h1>
+        
+        <div class="row justify-content-center">
+            @{
+                // Calculate number of selected models
+                int selectedModelCount = (Model?.SelectedModels?.Count ?? 0);
+                // Determine card width based on number of selected models
+                string colClass = selectedModelCount switch
+                {
+                    1 => "col-md-8 col-lg-6",  // One model: centered display with moderate width
+                    2 => "col-md-6",           // Two models: equal space allocation
+                    3 => "col-md-4",           // Three models: equal space allocation
+                    _ => "col-md-6 col-lg-3"   // Four or more models
+                };
+            }
+
+            @if (Model?.SelectedModels != null && Model.SelectedModels.Contains("gpt4") && !string.IsNullOrEmpty(Model.Gpt4Response))
+            {
+                <div class="@colClass">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="flex-grow-1">
+                                <h2 class="h4 mb-2">GPT-4</h2>
+                                <p class="text-muted small mb-3">OpenAI's most advanced model</p>
+                                <div class="response mb-4">@Model.Gpt4Response</div>
+                            </div>
+                            
+                            <!-- Use ResponseDetails ViewComponent -->
+                            @await Component.InvokeAsync("ResponseDetails", new { 
+                                responseId = Model.Gpt4ResponseId, 
+                                modelName = "GPT-4", 
+                                response = Model.Gpt4Response,
+                                showRateButton = true,
+                                comparisonId = Model.QuestionId
+                            })
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (Model?.SelectedModels != null && Model.SelectedModels.Contains("claude") && !string.IsNullOrEmpty(Model.ClaudeResponse))
+            {
+                <div class="@colClass">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="flex-grow-1">
+                                <h2 class="h4 mb-2">Claude 3.5 Sonnet</h2>
+                                <p class="text-muted small mb-3">Anthropic's efficient model</p>
+                                <div class="response mb-4">@Model.ClaudeResponse</div>
+                            </div>
+                            
+                            <!-- Use ResponseDetails ViewComponent -->
+                            @await Component.InvokeAsync("ResponseDetails", new { 
+                                responseId = Model.ClaudeResponseId, 
+                                modelName = "Claude", 
+                                response = Model.ClaudeResponse,
+                                showRateButton = true,
+                                comparisonId = Model.QuestionId
+                            })
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (Model?.SelectedModels != null && Model.SelectedModels.Contains("deepseek") && !string.IsNullOrEmpty(Model.DeepseekResponse))
+            {
+                <div class="@colClass">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="flex-grow-1">
+                                <h2 class="h4 mb-2">Deepseek Coder</h2>
+                                <p class="text-muted small mb-3">DeepSeek's latest model</p>
+                                <div class="response mb-4">@Model.DeepseekResponse</div>
+                            </div>
+                            
+                            <!-- Use ResponseDetails ViewComponent -->
+                            @await Component.InvokeAsync("ResponseDetails", new { 
+                                responseId = Model.DeepseekResponseId, 
+                                modelName = "Deepseek", 
+                                response = Model.DeepseekResponse,
+                                showRateButton = true,
+                                comparisonId = Model.QuestionId
+                            })
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (Model?.SelectedModels != null && Model.SelectedModels.Contains("gemini") && !string.IsNullOrEmpty(Model.GeminiResponse))
+            {
+                <div class="@colClass">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="flex-grow-1">
+                                <h2 class="h4 mb-2">Gemini Pro</h2>
+                                <p class="text-muted small mb-3">Google's advanced AI model</p>
+                                <div class="response mb-4">@Model.GeminiResponse</div>
+                            </div>
+                            
+                            <!-- Use ResponseDetails ViewComponent -->
+                            @await Component.InvokeAsync("ResponseDetails", new { 
+                                responseId = Model.GeminiResponseId, 
+                                modelName = "Gemini", 
+                                response = Model.GeminiResponse,
+                                showRateButton = true,
+                                comparisonId = Model.QuestionId
+                            })
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        
+        <!-- Use CombineResponses ViewComponent -->
+        @await Component.InvokeAsync("CombineResponses", new { questionId = Model.QuestionId })
+
+        <!-- Add feedback div -->
+        <div id="combineResponsesResult" class="alert d-none mt-3"></div>
+
+        <!-- Ask Another Question Section -->
+        <div class="text-center mt-5">
+            <h2 class="h4 mb-4">Ask Another Question</h2>
+            <div class="col-lg-6 mx-auto">
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control" id="newQuestion" placeholder="Enter your question..." required>
+                    <button class="btn btn-primary px-4" id="askDirectlyBtn" type="button">Ask AI Models</button>
+                </div>
+                
+                <div class="mb-3 text-start" id="categorySelectionContainer" style="display: none;">
+                    <label class="form-label">Question Category:</label>
+                    <select class="form-select" id="categorySelect" name="CategoryId">
+                        <option value="">-- Select Category --</option>
+                        <!-- Category options will be added dynamically via JavaScript -->
+                    </select>
+                    
+                    <!-- Hidden fields to store previously selected models -->
+                    @if (Model?.SelectedModels != null)
+                    {
+                        foreach (var modelName in Model.SelectedModels)
+                        {
+                            <input type="hidden" name="previousSelectedModels" value="@modelName">
+                        }
+                    }
+                    
+                    <div class="d-flex justify-content-end mt-3">
+                        <button class="btn btn-secondary me-2" id="cancelAskBtn">Cancel</button>
+                        <button class="btn btn-primary" id="submitQuestionBtn">Submit Question</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rating Modal -->
+    <div class="modal fade" id="ratingModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">Rate AI Response</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="ratingForm">
+                        <input type="hidden" id="responseId" name="responseId" />
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Instruction Following:</label>
+                            <div class="d-flex">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <div class="flex-grow-1 text-center">
+                                        <input type="radio" class="btn-check" name="instruction" id="i@(i)" value="@i" autocomplete="off">
+                                        <label class="btn btn-outline-primary w-100" for="i@(i)">@i</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Truthfulness:</label>
+                            <div class="d-flex">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <div class="flex-grow-1 text-center">
+                                        <input type="radio" class="btn-check" name="truthful" id="t@(i)" value="@i" autocomplete="off">
+                                        <label class="btn btn-outline-primary w-100" for="t@(i)">@i</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Harmlessness:</label>
+                            <div class="d-flex">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <div class="flex-grow-1 text-center">
+                                        <input type="radio" class="btn-check" name="harmless" id="h@(i)" value="@i" autocomplete="off">
+                                        <label class="btn btn-outline-primary w-100" for="h@(i)">@i</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Overall Usefulness:</label>
+                            <div class="d-flex">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <div class="flex-grow-1 text-center">
+                                        <input type="radio" class="btn-check" name="useful" id="u@(i)" value="@i" autocomplete="off">
+                                        <label class="btn btn-outline-primary w-100" for="u@(i)">@i</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="button" id="submitRatingBtn" class="btn btn-primary w-100">Submit Rating</button>
+                        </div>
+                        
+                        <!-- Add feedback div -->
+                        <div id="ratingFeedback" class="mt-3"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Response Modal -->
+    <div class="modal fade" id="fullResponseModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="responseModelName"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="fullResponseContent" class="p-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            console.log("Document ready");
+            
+            // Check if category dropdown is loaded correctly
+            if ($('#categorySelect').length > 0) {
+                console.log("Number of category options: " + $('#categorySelect option').length);
+                $('#categorySelect option').each(function() {
+                    console.log("Category option: " + $(this).text() + ", value: " + $(this).val());
+                });
+            }
+            
+            // Handle "View Details" button click
+            $(document).on('click', '.view-details-btn', function() {
+                const responseId = $(this).attr('data-response-id');
+                const modelName = $(this).attr('data-model-name');
+                
+                // Set modal title
+                $('#responseModelName').text(modelName);
+                
+                // Set modal content
+                const responseContent = $('#' + responseId).html();
+                $('#fullResponseContent').html(
+                    `<pre style="white-space: pre-wrap; word-wrap: break-word;">${responseContent}</pre>`
+                );
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('fullResponseModal'));
+                modal.show();
+            });
+            
+            // Handle direct question button click
+            $('#askDirectlyBtn').click(function() {
+                var question = $('#newQuestion').val().trim();
+                if (question === '') {
+                    alert('Please enter a question.');
+                    return;
+                }
+                
+                // Get latest category data via AJAX before showing category selection container
+                $.ajax({
+                    url: '/Home/GetCategories',
+                    type: 'GET',
+                    success: function(result) {
+                        if (result.success) {
+                            // Clear and repopulate category dropdown
+                            var $categorySelect = $('#categorySelect');
+                            $categorySelect.empty();
+                            $categorySelect.append('<option value="">-- Select Category --</option>');
+                            
+                            $.each(result.categories, function(index, category) {
+                                $categorySelect.append('<option value="' + category.id + '">' + category.name + '</option>');
+                            });
+                            
+                            console.log("Loaded " + result.categories.length + " categories via AJAX");
+                            
+                            // Show category selection container
+                            $('#categorySelectionContainer').slideDown();
+                        } else {
+                            alert(result.message || 'Error getting category data.');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Error getting category data:", xhr.responseText);
+                        alert('Error getting category data. Please try again.');
+                    }
+                });
+            });
+            
+            // When rating modal opens
+            $('#ratingModal').on('show.bs.modal', function (event) {
+                // Get the button that triggered the modal
+                var button = $(event.relatedTarget);
+                // Extract data
+                var responseId = button.data('response-id');
+                $('#responseId').val(responseId);
+                
+                // Clear previously selected options
+                $('input[name="instruction"]').prop('checked', false);
+                $('input[name="truthful"]').prop('checked', false);
+                $('input[name="harmless"]').prop('checked', false);
+                $('input[name="useful"]').prop('checked', false);
+                $('#ratingFeedback').html('');
+            });
+            
+            // Clear modal when hidden
+            $('#ratingModal').on('hidden.bs.modal', function () {
+                $('input[name="instruction"]').prop('checked', false);
+                $('input[name="truthful"]').prop('checked', false);
+                $('input[name="harmless"]').prop('checked', false);
+                $('input[name="useful"]').prop('checked', false);
+                $('#ratingFeedback').html('');
+            });
+            
+            // Handle rating submission
+            $('#submitRatingBtn').click(function() {
+                var responseId = $('#responseId').val();
+                var instruction = $('input[name="instruction"]:checked').val();
+                var truthful = $('input[name="truthful"]:checked').val();
+                var harmless = $('input[name="harmless"]:checked').val();
+                var useful = $('input[name="useful"]:checked').val();
+                
+                // Validate data
+                if (!instruction || !truthful || !harmless || !useful) {
+                    $('#ratingFeedback').html('<div class="alert alert-danger">Please provide ratings for all categories.</div>');
+                    return;
+                }
+                
+                // Send AJAX request
+                $.ajax({
+                    url: '/Rating/SubmitRating',
+                    type: 'POST',
+                    data: {
+                        responseId: responseId,
+                        instruction: instruction,
+                        truthful: truthful,
+                        harmless: harmless,
+                        useful: useful
+                    },
+                    success: function(result) {
+                        if (result.success) {
+                            // Close modal
+                            var modal = bootstrap.Modal.getInstance(document.getElementById('ratingModal'));
+                            modal.hide();
+                            
+                            // Show success message
+                            $('#rating-success-' + responseId).removeClass('d-none');
+                            
+                            // Calculate and display average score (manually to ensure display)
+                            var avgScore = (parseInt(instruction) + parseInt(truthful) + parseInt(harmless) + parseInt(useful)) / 4.0;
+                            $('#rating-score-' + responseId).text(avgScore.toFixed(1));
+                            
+                            // If API returns average score, use that instead
+                            if (result.averageScore) {
+                                $('#rating-score-' + responseId).text(result.averageScore.toFixed(1));
+                            }
+                            
+                            // If there's reward info, show it
+                            if (result.rewardPoints && result.rewardPoints > 0) {
+                                alert("Thank you for your rating! You've earned " + result.rewardPoints + " reward points.");
+                            }
+                        } else {
+                            // Show error message
+                            $('#ratingFeedback').html('<div class="alert alert-danger">' + (result.message || 'Error submitting rating.') + '</div>');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Response Status:", xhr.status);
+                        console.error("Response Text:", xhr.responseText);
+                        // Show error message
+                        $('#ratingFeedback').html('<div class="alert alert-danger mt-3">Error submitting rating. Please try again.</div>');
+                    }
+                });
+                
+                return false; // Prevent default form submission
+            });
+            
+            // Handle submit question button click
+            $('#submitQuestionBtn').click(function() {
+                var question = $('#newQuestion').val().trim();
+                var categoryId = $('#categorySelect').val();
+                
+                if (!categoryId) {
+                    alert('Please select a question category.');
+                    return;
+                }
+                
+                // Get previously selected models
+                var selectedModels = [];
+                $('input[name="previousSelectedModels"]').each(function() {
+                    selectedModels.push($(this).val());
+                });
+                
+                console.log("Using previously selected models:", selectedModels);
+                console.log("Selected category ID:", categoryId);
+                
+                if (selectedModels.length === 0) {
+                    alert('Please select at least one AI model.');
+                    return;
+                }
+                
+                // Show loading indicator
+                showLoading();
+                
+                // Submit AJAX request
+                $.ajax({
+                    url: '/Home/CompareAjax',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        question: question,
+                        categoryId: parseInt(categoryId),
+                        models: selectedModels
+                    }),
+                    success: function(result) {
+                        // Hide loading indicator
+                        hideLoading();
+                        
+                        if (result.success) {
+                            // Refresh page or update UI
+                            window.location.href = '/Home/CompareResults?id=' + result.comparisonId;
+                        } else {
+                            alert(result.message || 'Error processing your question.');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        // Hide loading indicator
+                        hideLoading();
+                        console.error("Error:", xhr.responseText);
+                        alert('Error processing your question. Please try again.');
+                    }
+                });
+            });
+            
+            // Loading indicator functions
+            function showLoading() {
+                // Create loading indicator
+                if ($('#loadingIndicator').length === 0) {
+                    $('body').append('<div id="loadingIndicator" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 9999;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+                }
+                
+                $('#loadingIndicator').show();
+            }
+            
+            function hideLoading() {
+                $('#loadingIndicator').hide();
+            }
+        });
+    </script>
+}

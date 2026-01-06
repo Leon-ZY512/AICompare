@@ -1,0 +1,25 @@
+@model AICompare.ViewModels.ResponseDetailsViewModel
+
+<div class="d-flex gap-2 mt-auto">
+    @if (Model.ResponseId.HasValue && Model.ShowRateButton)
+    {
+        <button class="btn btn-outline-primary flex-grow-1 rate-response-btn" 
+                data-bs-toggle="modal" 
+                data-bs-target="#ratingModal" 
+                data-response-id="@Model.ResponseId">
+            Rate Response
+        </button>
+    }
+    <button class="btn btn-outline-secondary view-details-btn @(Model.ShowRateButton ? "" : "w-100")" 
+        data-response-id="@($"response-{Model.ModelName.ToLower()}-{Model.ResponseId}")"
+        data-model-name="@Model.ModelName"
+        title="View Details">
+        <i class="bi bi-fullscreen"></i> View Details
+    </button>
+</div>
+
+<div id="response-@(Model.ModelName.ToLower())-@(Model.ResponseId)" style="display: none;">@Model.Response</div>
+
+<div id="rating-success-@Model.ResponseId" class="alert alert-success mt-3 d-none">
+    Thank you for your rating! Average score: <span id="rating-score-@Model.ResponseId"></span>/5
+</div> 

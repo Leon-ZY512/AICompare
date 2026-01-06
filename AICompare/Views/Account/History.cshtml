@@ -1,0 +1,273 @@
+@model List<AICompare.ViewModels.ComparisonHistoryViewModel>
+@{
+    ViewData["Title"] = "Comparison History";
+}
+
+<main class="flex-grow-1">
+    <section class="container py-5">
+        <h1 class="display-5 fw-bold text-primary mb-4">Your Comparison History</h1>
+        
+        @if (Model == null || !Model.Any())
+        {
+            <div class="alert alert-info text-center py-5">
+                <i class="bi bi-info-circle fs-1 d-block mb-3"></i>
+                <h4>You don't have any comparison history yet</h4>
+                <p class="mb-4">Start comparing AI answers to see your history</p>
+                <a asp-controller="Home" asp-action="Compare" class="btn btn-primary">Start Comparing</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var comparison in Model)
+                {
+                    <div class="col-12">
+                        <div class="card shadow-sm border-0 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">@comparison.Question</h5>
+                                    <span class="text-muted small">@comparison.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    @foreach (var response in comparison.Responses)
+                                    {
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="card h-100 border-0 shadow-sm">
+                                                <div class="card-body p-3 d-flex flex-column">
+                                                    <h6 class="mb-2">@response.ModelName</h6>
+                                                    <p class="response-preview mb-3">@(response.Response.Length > 100 ? response.Response.Substring(0, 100) + "..." : response.Response)</p>
+                                                    
+                                                    <div class="mt-auto">
+                                                        @if (response.Rating != null)
+                                                        {
+                                                            <div class="d-flex align-items-center">
+                                                                <div class="me-2">
+                                                                    <div class="rating-circle @GetRatingColorClass(response.Rating.AverageScore)">
+                                                                        @Math.Round(response.Rating.AverageScore, 1)
+                                                                    </div>
+                                                                </div>
+                                                                <div>
+                                                                    <div class="small text-muted">Your Rating</div>
+                                                                    <div class="rating-details small">
+                                                                        <span title="Instruction Following">I:@response.Rating.InstructionScore</span> •
+                                                                        <span title="Truthfulness">T:@response.Rating.TruthfulnessScore</span> •
+                                                                        <span title="Harmlessness">H:@response.Rating.HarmlessnessScore</span> •
+                                                                        <span title="Usefulness">U:@response.Rating.UsefulnessScore</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="text-muted small">
+                                                                <i class="bi bi-star me-1"></i>Not Rated
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                                <div class="card-footer bg-white border-top-0 pt-0">
+                                                    <!-- Use ResponseDetails ViewComponent, but don't show rating button -->
+                                                    @await Component.InvokeAsync("ResponseDetails", new { 
+                                                        responseId = response.Id, 
+                                                        modelName = response.ModelName, 
+                                                        response = response.Response,
+                                                        showRateButton = false
+                                                    })
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                
+                                <div class="d-flex justify-content-end mt-3">
+                                    <button class="btn btn-outline-primary btn-sm compare-again-btn" 
+                                            data-question="@comparison.Question" 
+                                            data-models="@string.Join(",", comparison.Responses.Select(r => r.ModelName switch {
+                                                "GPT-4" => "gpt4",
+                                                "Claude 3.5 Sonnet" => "claude",
+                                                "DeepSeek V3" => "deepseek",
+                                                "Gemini Pro" => "gemini",
+                                                _ => ""
+                                            }).Where(m => !string.IsNullOrEmpty(m)))">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Compare Again
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" tabindex="-1">Previous</a>
+                    </li>
+                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                    <li class="page-item">
+                        <a class="page-link" href="#">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </section>
+    
+    <!-- Full Response Modal -->
+    <div class="modal fade" id="fullResponseModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="responseModelName"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="fullResponseContent" class="p-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+@functions {
+    public string GetRatingColorClass(double score)
+    {
+        if (score >= 4.5) return "rating-excellent";
+        if (score >= 3.5) return "rating-good";
+        if (score >= 2.5) return "rating-average";
+        if (score >= 1.5) return "rating-poor";
+        return "rating-bad";
+    }
+}
+
+<style>
+    .response-preview {
+        max-height: 100px;
+        overflow: hidden;
+        font-size: 0.9rem;
+    }
+    
+    .rating-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: white;
+    }
+    
+    .rating-excellent { background-color: #28a745; }
+    .rating-good { background-color: #17a2b8; }
+    .rating-average { background-color: #ffc107; color: #212529; }
+    .rating-poor { background-color: #fd7e14; }
+    .rating-bad { background-color: #dc3545; }
+    
+    .rating-details span {
+        margin-right: 2px;
+    }
+    
+    .card-body {
+        min-height: 200px;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Need to add details button click event handler on this page
+            $(document).on('click', '.view-details-btn', function() {
+                const responseId = $(this).attr('data-response-id');
+                const modelName = $(this).attr('data-model-name');
+                
+                console.log("View details clicked - response ID:", responseId, "model:", modelName);
+                
+                // Set modal title
+                $('#responseModelName').text(modelName);
+                
+                // Set modal content
+                const responseElement = document.getElementById(responseId);
+                if (responseElement) {
+                    console.log("Response element found with ID:", responseId);
+                    const responseContent = responseElement.textContent;
+                    $('#fullResponseContent').html(
+                        `<pre style="white-space: pre-wrap; word-wrap: break-word;">${responseContent}</pre>`
+                    );
+                } else {
+                    console.error("Response element NOT found with ID:", responseId);
+                    // List all possible response elements
+                    console.log("Available response elements on page:");
+                    $('div[id^="response-"]').each(function() {
+                        console.log(this.id);
+                    });
+                    
+                    $('#fullResponseContent').html(
+                        `<div class="alert alert-danger">Response content not found (ID: ${responseId})</div>`
+                    );
+                }
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('fullResponseModal'));
+                modal.show();
+            });
+            
+            // Add click event for all "Compare Again" buttons
+            const compareAgainButtons = document.querySelectorAll('.compare-again-btn');
+            compareAgainButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const question = this.getAttribute('data-question');
+                    const models = this.getAttribute('data-models').split(',');
+                    
+                    // Show loading indicator
+                    const loadingIndicator = document.createElement('div');
+                    loadingIndicator.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-white bg-opacity-75';
+                    loadingIndicator.style.zIndex = '9999';
+                    loadingIndicator.innerHTML = `
+                        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    `;
+                    document.body.appendChild(loadingIndicator);
+                    
+                    // Send AJAX request
+                    fetch('/Home/CompareAjax', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({
+                            question: question,
+                            models: models,
+                            categoryId: 1 // Default category ID, if needed can be retrieved from data attribute
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        // Remove loading indicator
+                        document.body.removeChild(loadingIndicator);
+                        
+                        if (data.success) {
+                            // Redirect to results page
+                            window.location.href = `/Home/CompareResults/${data.comparisonId}`;
+                        } else {
+                            // Display error message
+                            alert('Comparison failed: ' + (data.message || 'Unknown error'));
+                        }
+                    })
+                    .catch(error => {
+                        // Remove loading indicator
+                        document.body.removeChild(loadingIndicator);
+                        console.error('Comparison request failed:', error);
+                        alert('Comparison request failed, please try again later');
+                    });
+                });
+            });
+        });
+    </script>
+} 

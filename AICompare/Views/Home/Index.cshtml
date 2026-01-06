@@ -1,0 +1,447 @@
+﻿@{
+    ViewData["Title"] = "AI Answer Comparison";
+}
+
+@section Styles {
+    <style>
+        .hover-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .hover-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
+        }
+        
+        .rating-stars {
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        
+        .rewards-panel {
+            position: fixed;
+            top: 120px;
+            right: 0;
+            z-index: 1000;
+            width: 320px;
+            transform: translateX(305px);
+            transition: transform 0.3s ease;
+        }
+        
+        .rewards-panel:hover {
+            transform: translateX(0);
+        }
+        
+        .rewards-container {
+            display: flex;
+            box-shadow: -3px 0 15px rgba(0,0,0,0.1);
+            border-radius: 10px 0 0 10px;
+        }
+        
+        .rewards-tab {
+            width: 15px;
+            background: #0d6efd;
+            border-radius: 10px 0 0 10px;
+            flex-shrink: 0;
+        }
+        
+        .rewards-content {
+            background: white;
+            padding: 20px;
+            width: 305px;
+        }
+    </style>
+}
+
+<!-- Main Content Wrapper -->
+<main class="flex-grow-1">
+    <!-- Success message display -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="container mt-3">
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+    
+    <!-- Hero Section -->
+    <section class="container d-flex align-items-center" style="margin-top: 8rem;">
+        <div class="row w-100">
+            <div class="col-lg-8 mx-auto text-center">
+                @{
+                    var currentUser = Context.Session.GetString("CurrentUser");
+                }
+                @if (!string.IsNullOrEmpty(currentUser))
+                {
+
+                    @await Html.PartialAsync("_RewardsPanel")
+
+                    <div class="row w-100">
+                        <div class="col-lg-8 mx-auto text-center">
+                            <h1 class="display-4 fw-bold text-primary mb-3">Welcome back, @currentUser!</h1>
+                            <p class="lead text-secondary mb-5">Continue comparing AI responses to earn more rewards</p>
+                            <div class="d-grid gap-3 d-sm-flex justify-content-center mb-5">
+                                <a asp-controller="Home" asp-action="Compare" class="btn btn-primary btn-lg px-5 py-3 shadow-sm fw-semibold">Start Comparing</a>
+                                <a asp-controller="Account" asp-action="History" class="btn btn-outline-secondary btn-lg px-5 py-3 fw-semibold">View History</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <h1 class="display-4 fw-bold text-primary mb-4">Compare & Rate AI Responses</h1>
+                    <p class="lead mb-5 text-secondary">Use multiple AI models for free and earn rewards by rating their responses</p>
+                    <div class="d-grid gap-3 d-sm-flex justify-content-sm-center mb-5">
+                        <a asp-controller="Home" asp-action="Compare" class="btn btn-primary btn-lg px-5 py-3 shadow-sm fw-semibold">Start Now</a>
+                        <a asp-controller="Home" asp-action="About" class="btn btn-outline-secondary btn-lg px-5 py-3 fw-semibold">Learn More</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Back to top button -->
+<button id="backToTop" class="btn btn-primary rounded-circle position-fixed bottom-0 end-0 m-4" style="display: none; z-index: 1000;">
+    <i class="bi bi-arrow-up"></i>
+</button>
+
+<!-- Platform Statistics Section -->
+<section class="container py-5 my-5">
+    <div class="container">
+        <h2 class="text-center mb-4">Platform Statistics</h2>
+        
+        <!-- Statistics data direct display -->
+        <div class="row g-4 text-center">
+            <div class="col-lg-3 col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="h1 text-primary mb-3 fw-bold" id="models-count">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </span>
+                        </h3>
+                        <p class="text-muted mb-0">AI Models</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="h1 text-primary mb-3 fw-bold" id="comparisons-count">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </span>
+                        </h3>
+                        <p class="text-muted mb-0">Comparisons</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="h1 text-primary mb-3 fw-bold" id="users-count">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </span>
+                        </h3>
+                        <p class="text-muted mb-0">Total Users</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h3 class="h1 text-primary mb-3 fw-bold" id="ratings-count">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </span>
+                        </h3>
+                        <p class="text-muted mb-0">Ratings</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="text-center text-muted small mt-3">
+            <span id="last-updated">Loading data...</span>
+        </div>
+    </div>
+</section>
+
+<!-- AI Models Rating Section -->
+<section class="container py-5">
+    <h2 class="text-center mb-5">AI Models Performance</h2>
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm hover-card h-100">
+                <div class="card-body text-center p-4">
+                    <img src="~/images/claude-icon.png" alt="Claude" class="mb-3" height="60">
+                    <h4>Claude</h4>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="rating-stars">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-half text-warning"></i>
+                        </div>
+                        <span class="ms-2 fw-bold">4.5/5.0</span>
+                    </div>
+                    <p class="text-muted">Based on 5,000+ ratings</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm hover-card h-100">
+                <div class="card-body text-center p-4">
+                    <img src="~/images/gpt4-icon.png" alt="GPT-4" class="mb-3" height="60">
+                    <h4>GPT-4</h4>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="rating-stars">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star text-warning"></i>
+                        </div>
+                        <span class="ms-2 fw-bold">4.2/5.0</span>
+                    </div>
+                    <p class="text-muted">Based on 6,200+ ratings</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm hover-card h-100">
+                <div class="card-body text-center p-4">
+                    <img src="~/images/gemini-icon.png" alt="Gemini" class="mb-3" height="60">
+                    <h4>Gemini</h4>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="rating-stars">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-half text-warning"></i>
+                            <i class="bi bi-star text-warning"></i>
+                        </div>
+                        <span class="ms-2 fw-bold">3.7/5.0</span>
+                    </div>
+                    <p class="text-muted">Based on 4,800+ ratings</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm hover-card h-100">
+                <div class="card-body text-center p-4">
+                    <img src="~/images/Deepseek-icon.png" alt="Deepseek" class="mb-3" height="60">
+                    <h4>Deepseek</h4>
+                    <div class="d-flex justify-content-center my-3">
+                        <div class="rating-stars">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <i class="bi bi-star text-warning"></i>
+                            <i class="bi bi-star text-warning"></i>
+                        </div>
+                        <span class="ms-2 fw-bold">3.3/5.0</span>
+                    </div>
+                    <p class="text-muted">Based on 3,500+ ratings</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@{
+    ViewData["Title"] = "Premium Subscription";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold">Premium Membership</h1>
+                <p class="lead text-muted">Unlock the full potential of AI comparison with our premium features</p>
+            </div>
+            
+            @if (ViewBag.HasActiveSubscription != null && (bool)ViewBag.HasActiveSubscription)
+            {
+                <div class="alert alert-success mb-5" role="alert">
+                    <h4 class="alert-heading"><i class="bi bi-check-circle-fill me-2"></i>You're a Premium Member!</h4>
+                    <p>Your subscription is active until @(((DateTime)ViewBag.SubscriptionEndDate).ToString("MMMM d, yyyy"))</p>
+                    <hr>
+                    <p class="mb-0">Enjoy all the premium features including AI response combination.</p>
+                </div>
+            }
+            
+            <div class="card border-0 shadow-lg mb-5">
+                <div class="card-body p-5">
+                    <div class="row align-items-center">
+                        <div class="col-md-7">
+                            <h2 class="fw-bold mb-4">Premium Features</h2>
+                            <ul class="list-unstyled mb-4">
+                                <li class="d-flex align-items-center mb-3">
+                                    <i class="bi bi-stars text-warning me-3 fs-4"></i>
+                                    <span>Combine multiple AI responses into one comprehensive answer</span>
+                                </li>
+                                <li class="d-flex align-items-center mb-3">
+                                    <i class="bi bi-lightning-charge text-warning me-3 fs-4"></i>
+                                    <span>Priority processing for all your requests</span>
+                                </li>
+                                <li class="d-flex align-items-center mb-3">
+                                    <i class="bi bi-graph-up-arrow text-warning me-3 fs-4"></i>
+                                    <span>Advanced analytics on AI performance</span>
+                                </li>
+                                <li class="d-flex align-items-center mb-3">
+                                    <i class="bi bi-shield-check text-warning me-3 fs-4"></i>
+                                    <span>Exclusive access to beta features</span>
+                                </li>
+                            </ul>
+                            
+                            <div class="d-flex align-items-baseline mb-4">
+                                <h3 class="display-5 fw-bold text-primary mb-0">$19.99</h3>
+                                <span class="text-muted ms-2">/month</span>
+                            </div>
+                            
+                            <form asp-controller="Subscription" asp-action="Subscribe" method="post">
+                                <input type="hidden" name="plan" value="Premium" />
+                                @if (ViewBag.HasActiveSubscription)
+                                {
+                                    <button type="submit" class="btn btn-primary btn-lg px-5 py-3">
+                                        <i class="bi bi-arrow-repeat me-2"></i>Extend Subscription
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-primary btn-lg px-5 py-3">
+                                        <i class="bi bi-lightning-charge me-2"></i>Upgrade Now
+                                    </button>
+                                }
+                            </form>
+                        </div>
+                        <div class="col-md-5 d-none d-md-block">
+                            <img src="/images/premium-illustration.png" alt="Premium Features" class="img-fluid" 
+                                 onerror="this.onerror=null; this.src='https://via.placeholder.com/300x300?text=Premium+Features'">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card border-0 shadow">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold mb-3">How Premium Combination Works</h3>
+                    <p>Our advanced AI combination feature takes the best insights from multiple AI models and creates a comprehensive, balanced response that:</p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                                    <i class="bi bi-layers text-primary fs-4"></i>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">Combines Strengths</h5>
+                                    <p class="text-muted mb-0 small">Takes the best from each AI</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                                    <i class="bi bi-shield-check text-primary fs-4"></i>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">Reduces Bias</h5>
+                                    <p class="text-muted mb-0 small">Balances different perspectives</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                                    <i class="bi bi-lightbulb text-primary fs-4"></i>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">Enhances Quality</h5>
+                                    <p class="text-muted mb-0 small">Creates more complete answers</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Fetch statistics data
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/api/stats');
+                if (!response.ok) throw new Error('Failed to get statistics data');
+                const data = await response.json();
+                
+                // Update UI
+                document.getElementById('models-count').textContent = data.models;
+                document.getElementById('comparisons-count').textContent = data.comparisons;
+                document.getElementById('users-count').textContent = data.users;
+                document.getElementById('ratings-count').textContent = data.ratings;
+                document.getElementById('last-updated').textContent = 'Last updated: ' + new Date(data.timestamp).toLocaleTimeString();
+                
+                console.log('Statistics data updated:', data);
+            } catch (error) {
+                console.error('Error fetching statistics data:', error);
+            }
+        }
+        
+        // Initialize SignalR connection
+        function initSignalR() {
+            try {
+                const connection = new signalR.HubConnectionBuilder()
+                    .withUrl('/statshub')
+                    .withAutomaticReconnect()
+                    .build();
+                
+                // Handle received statistics data updates
+                connection.on('ReceiveStatsUpdate', (data) => {
+                    console.log('Received real-time statistics data:', data);
+                    
+                    // Update UI
+                    document.getElementById('models-count').textContent = data.models;
+                    document.getElementById('comparisons-count').textContent = data.comparisons;
+                    document.getElementById('users-count').textContent = data.users;
+                    document.getElementById('ratings-count').textContent = data.ratings;
+                    document.getElementById('last-updated').textContent = 'Last updated: ' + new Date(data.timestamp).toLocaleTimeString();
+                });
+                
+                // Start connection
+                connection.start()
+                    .then(() => console.log('SignalR connected'))
+                    .catch(err => console.error('SignalR connection failed:', err));
+                
+            } catch (err) {
+                console.error('Failed to initialize SignalR:', err);
+            }
+        }
+        
+        // When document is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Page loaded, initializing statistics data');
+            
+            // Fetch data immediately
+            fetchStats();
+            
+            // Initialize SignalR connection
+            initSignalR();
+            
+            // Fetch data every 60 seconds
+            setInterval(fetchStats, 60000);
+        });
+    </script>
+}
+

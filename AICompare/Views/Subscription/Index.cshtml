@@ -1,0 +1,149 @@
+@{
+    ViewData["Title"] = "Subscription Management";
+    bool hasActiveSubscription = ViewBag.HasActiveSubscription;
+    DateTime? subscriptionEndDate = ViewBag.SubscriptionEndDate;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="display-4 fw-bold text-primary text-center mb-5">Subscription Management</h1>
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger mb-4">
+                    @TempData["ErrorMessage"]
+                </div>
+            }
+            
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success mb-4">
+                    @TempData["SuccessMessage"]
+                </div>
+            }
+            
+            <!-- Current Subscription Status -->
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Current Subscription Status</h5>
+                </div>
+                <div class="card-body">
+                    @if (hasActiveSubscription)
+                    {
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="bi bi-check-circle-fill text-success" style="font-size: 2.5rem;"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4>Premium Membership Active</h4>
+                                @if (subscriptionEndDate.HasValue)
+                                {
+                                    <p class="mb-0">Your subscription is valid until: <strong>@subscriptionEndDate.Value.ToString("MMMM d, yyyy")</strong></p>
+                                }
+                                else
+                                {
+                                    <p class="mb-0">Your subscription is active with no expiration date.</p>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="bi bi-x-circle text-secondary" style="font-size: 2.5rem;"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4>No Active Subscription</h4>
+                                <p class="mb-0">You currently don't have an active subscription. Subscribe to premium to unlock all features.</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            
+            <!-- Available Subscription Plans -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Available Subscription Plans</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="card border-primary mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">Premium Membership</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="card-title">$19.99 / month</h5>
+                                    <ul class="list-unstyled mb-4">
+                                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Unlimited AI model comparisons</li>
+                                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Combined responses from all models</li>
+                                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Priority support</li>
+                                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Access to all future models</li>
+                                    </ul>
+                                    
+                                    @if (hasActiveSubscription)
+                                    {
+                                        <form asp-action="Subscribe" method="post">
+                                            <input type="hidden" name="plan" value="Premium" />
+                                            <button type="submit" class="btn btn-primary w-100">
+                                                <i class="bi bi-arrow-repeat me-2"></i>Extend Subscription
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Subscribe" method="post">
+                                            <input type="hidden" name="plan" value="Premium" />
+                                            <button type="submit" class="btn btn-primary w-100">Subscribe Now</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cancel Subscription Button -->
+            @if (hasActiveSubscription)
+            {
+                <div class="mt-4 text-center">
+                    <a href="#" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelSubscriptionModal">
+                        Cancel Subscription
+                    </a>
+                </div>
+                
+                <!-- Cancel Subscription Confirmation Modal -->
+                <div class="modal fade" id="cancelSubscriptionModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Cancel Subscription</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>Are you sure you want to cancel your subscription? You will lose access to premium features at the end of your current billing period.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Keep My Subscription</button>
+                                <a asp-action="CancelSubscription" class="btn btn-danger">Yes, Cancel Subscription</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    
+    <!-- Return to Home Button -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">
+                <i class="bi bi-house-door me-1"></i> Return to Home
+            </a>
+        </div>
+    </div>
+</div> 
